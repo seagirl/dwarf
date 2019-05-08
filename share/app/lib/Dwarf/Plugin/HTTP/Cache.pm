@@ -9,6 +9,16 @@ sub init {
 
 	my $cache_policy = $conf->{cache_policy} || 'no_cache';
 
+	add_method($c, http_cache_policy => sub {
+		my ($self, $value) = @_;
+
+		if ($value) {
+			$cache_policy = $value;
+		}
+
+		return $cache_policy;
+	});
+
 	$c->add_trigger('AFTER_DISPATCH' => sub {
 		my ($self, $res) = @_;
 
