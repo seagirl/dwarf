@@ -1,6 +1,7 @@
 package Dwarf::Plugin::HTTP::Cache;
 use Dwarf::Pragma;
 use Dwarf::Util qw/add_method/;
+use Carp qw/croak/;
 use HTTP::Date;
 
 sub init {
@@ -26,7 +27,10 @@ sub init {
 
 		if (my $func = Dwarf::Plugin::HTTP::Cache->can($func_name)) {
 			$func->($self, $res);
+			return;
 		}
+
+		croak $cache_policy, ': No such cache policy is defined.';
 	});
 }
 

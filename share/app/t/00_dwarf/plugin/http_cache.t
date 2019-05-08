@@ -6,6 +6,18 @@ subtest 'invalid' => sub {
 	my $c = Dwarf->new();
 	$c->load_plugin('HTTP::Cache' => { cache_policy => 'hogehoge' });
 
+	eval {
+		$c->call_before_trigger;
+		$c->call_after_trigger;
+	};
+
+	ok $@, '[croak] ' . $@;
+};
+
+subtest 'none' => sub {
+	my $c = Dwarf->new();
+	$c->load_plugin('HTTP::Cache' => { cache_policy => 'none' });
+
 	$c->call_before_trigger;
 	$c->call_after_trigger;
 
