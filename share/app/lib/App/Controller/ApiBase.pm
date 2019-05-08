@@ -42,6 +42,10 @@ sub init_plugins {
 			SuppressEmpty => '' 
 		},
 
+		'HTTP::Cache' => {
+			cache_policy => 'no_cache',
+		},
+
 		'HTTP::Session' => {
 			session_key         => conf('/session/state/name'),
 			session_table       => conf('/session/store/table'),
