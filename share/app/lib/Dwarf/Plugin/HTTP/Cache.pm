@@ -30,6 +30,11 @@ sub init {
 	});
 }
 
+sub _none {
+	my ($c, $res) = @_;
+	# Do nothing
+}
+
 sub _no_cache {
 	my ($c, $res) = @_;
 
