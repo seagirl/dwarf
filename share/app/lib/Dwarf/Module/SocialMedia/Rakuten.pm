@@ -2,7 +2,7 @@ package Dwarf::Module::SocialMedia::Rakuten;
 use Dwarf::Pragma;
 use parent 'Dwarf::Module';
 use Dwarf::HTTP::Async;
-use HTTP::Request::Common ();
+use HTTP::Request::Common;
 use JSON;
 use LWP::UserAgent;
 use MIME::Base64 qw/decode_base64 encode_base64url/;
@@ -14,7 +14,8 @@ use Dwarf::Accessor qw/
 	ua urls
 	key secret
 	access_token
-	user_id name profile_image
+	jwks
+	user_id name profile_image sub
 	on_error
 /;
 
@@ -24,8 +25,9 @@ sub init {
 	$self->{ua}       ||= LWP::UserAgent->new;
 
 	$self->{urls} ||= {
-		api           => 'https://app.rakuten.co.jp/engine/api/MemberInformation/GetOpenIdUserInfo/20160715',
-		access_token  => 'https://app.rakuten.co.jp/engine/idtoken',
+		api           => 'https://api.accounts.id.rakuten.co.jp/v1/openid/userinfo',
+		access_token  => 'https://api.accounts.id.rakuten.co.jp/v1/oAuth/tokens',
+		jwks          => 'https://api.accounts.id.rakuten.co.jp/v1/discovery/keys',
 	};
 
 	$self->{on_error} ||= sub { die @_ };
@@ -36,13 +38,10 @@ sub show_user {
 
 	die 'access token must be specified.' unless defined $self->access_token;
 
-	my $params = {};
-	$params->{access_token} = $self->access_token;
-
-	my $uri = URI->new($self->urls->{api});
-	$uri->query_form(%$params);
-
-	my $res = $self->ua->post($uri);
+	my $req = POST($self->urls->{api});
+	$req->header("Authorization" => "Bearer " . $self->access_token);
+	
+	my $res = $self->ua->request($req);
 
 	my $content = eval { safe_decode_json(encode_utf8 $res->decoded_content) };
 	if ($@) {
@@ -61,14 +60,14 @@ sub request_access_token {
 	die "redirect_uri must be specified." unless defined $params{redirect_uri};
 	die "code must be specified." unless defined $params{code};
 
-	$params{grant_type}      = "authorization_code";
+	$params{grant_type}    ||= "authorization_code";
 	$params{client_id}     ||= $self->key;
 	$params{client_secret} ||= $self->secret;
 
-	my $uri = URI->new($self->urls->{access_token});
-	$uri->query_form(%params);
-
-	my $res = $self->ua->post($uri);
+	my $req = POST($self->urls->{access_token}, \%params);
+	$req->authorization_basic($self->key, $self->secret);
+	
+	my $res = $self->ua->request($req);
 
 	if ($res->code !~ /^2/) {
 		$self->on_error->('Rakuten OAuth Error: Could not get access token.');
@@ -91,33 +90,56 @@ sub request_access_token {
 sub _validate_id_token {
 	my ($self, $id_token) = @_;
 
-	my ($header, $payload, $signature) = split /\./, $id_token;
+	my ($_header, $_payload, $signature) = split /\./, $id_token;
 
-	my $alg = eval { decode_json(decode_base64 $header)->{alg} };
+	my $header = eval { decode_json(decode_base64 $_header)};
 	die "Something wrong with JWT header. " if $@;
 
-	my $data = eval { decode_json(decode_base64 $payload) };
+	my $payload = eval { decode_json(decode_base64 $_payload) };
 	die "Something wrong with JWT payload." if $@;
 
-	my $valid_signature;
-	if ($alg eq "HS256") {
-		$valid_signature = hmac_sha256_base64($header . "." . $payload, $self->secret);
-		while (length($valid_signature) % 4) {
-			$valid_signature .= "=";
+	die "Wrong value: payload.iss" unless $payload->{iss} && $payload->{iss} eq "https://accounts.id.rakuten.co.jp/";
+	die "Wrong value: payload.aud" unless $payload->{aud} && $payload->{aud} eq $self->key;
+	die "Wrong value: payload.exp" unless $payload->{exp} && $payload->{exp} > time();
+	die "Wrong value: payload.sub" unless $payload->{sub};
+
+	$self->request_jwks;
+
+	my @allowed_algs;
+	push @allowed_algs, "RS256";
+	@{ $self->jwks->{keys} }
+	->foreach(sub {
+		my $key = shift;
+		push @allowed_algs, $key->{alg};
+	});
+
+	die "Wrong value: header.alg" unless grep { $_ eq $header->{alg} } @allowed_algs;
+
+	$self->user_id($payload->{openid_id});
+	$self->sub($payload->{sub});
+}
+
+sub request_jwks {
+	my ($self) = @_;
+
+	my $uri = URI->new($self->urls->{jwks});
+	my $res = $self->ua->get($uri);
+
+	my $content = eval { decode_json $res->decoded_content };
+	if ($@) { die "Couldn't decode JWKS Document"; }
+
+	die "Wrong value: jwks" unless ref $content eq "HASH";
+	die "Wrong value: jwks.keys" unless $content->{keys} && ref $content->{keys} eq "ARRAY";
+
+	@{ $content->{keys} }
+	->foreach(sub {
+		my $key = shift;
+		for my $e (qw/kty alg use kid n e/) {
+			die "Wrong value: jwks.keys.$e" unless $key->{$e};
 		}
+	});
 
-		# hmac_sha256 -> base64url encode のやり方が分からないので一旦これで...
-		$valid_signature = encode_base64url decode_base64 $valid_signature;
-	}
-
-	die "Something wrong with JWT header. Couldn't specify hash algorythm." unless $valid_signature;
-	die "Invalid signature." unless $signature eq $valid_signature;
-
-	die "Wrong value: payload.iss" unless $data->{iss} && $data->{iss} eq "https://app.rakuten.co.jp/";
-	die "Wrong value: payload.aud" unless $data->{aud} && $data->{aud} eq $self->key;
-
-	die "Wrong value: payload.exp" unless $data->{exp} && $data->{exp} > time();
-	die "Wrong value: payload.iat" unless $data->{iat} && $data->{iat} <= time() && time() <= ($data->{iat} + 300);
+	$self->jwks($content);
 }
 
 1;

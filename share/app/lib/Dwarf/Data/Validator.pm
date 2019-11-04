@@ -1,46 +1,71 @@
 package Dwarf::Data::Validator;
 use Dwarf::Pragma;
+use Dwarf::Util qw/load_class/;
 use Carp qw(croak);
 use Data::Dumper;
 use Data::Validator;
 
 sub validate {
-	my ($class, $rules, $args) = @_;
+	my ($class, $rules, $args, $opts) = @_;
 	my ($package, $filename, $line, $func) = caller(0);
 
-	for my $key (keys %$rules) {
-		if (ref $rules->{$key} eq 'HASH') {
-			next unless $rules->{$key}->{isa} =~ 'HashRef';
-			next unless ref $rules->{$key}->{rules} eq 'HASH';
+	$opts //= {};
+	$opts->{convert_valueobject} //= 0;
 
+	for my $key (keys %$rules) {
+		my $value = $rules->{$key};
+
+		unless (ref $value eq 'HASH') {
+			my ($isa, $default) = split /\s*=\s*/, $value;
+			$value = { isa => $isa };
+			$value->{default} = $default if $default;
+		}
+
+		if ($value->{isa} =~ m/^(.+)\?$/) {
+			$value->{isa} = $1 . '|Undef';
+			$value->{optional} = 1;
+
+			# Optional でデフォルト値がある場合、バリューが undef ならキー毎削除する
+			delete $args->{$key} if $value->{default}and not defined $args->{$key};
+		}
+
+		# ValueObject を HashRef + rules に変換
+		if ($opts->{convert_valueobject} and $value->{isa} =~ /^App::ValueObject::/) {
+			my $class_name = $value->{isa};
+			my $optional = $class_name =~ /(Undef|Maybe|)/;
+			$class_name =~ s/\|Undef//g;
+			$class_name =~ s/Maybe\[\]//g;
+			load_class($class_name);
+			$value->{isa} = 'HashRef';
+			$value->{optional} = 1 if $optional;
+			$value->{rules} = $class_name->validation_rules_for_attributes;
+		}
+
+		# [ValueObject] を ArrayRef[HashRef] + rules に変換
+		if ($opts->{convert_valueobject} and $value->{isa} =~ /^ArrayRef\[(App::ValueObject::.+)\]$/) {
+			my $class_name = $1;
+			my $optional = $class_name =~ /(Undef|Maybe|)/;
+			$class_name =~ s/\|Undef//g;
+			$class_name =~ s/Maybe\[\]//g;
+			load_class($class_name);
+			$value->{isa} = 'ArrayRef[HashRef]';
+			$value->{optional} = 1 if $optional;
+			$value->{rules} = $class_name->validation_rules_for_attributes;
+		}
+
+		if (ref $value->{rules} eq 'HASH') {
 			my @args = ($args->{$key});
 			@args = @{ $args->{$key} } if ref $args->{$key} eq 'ARRAY';
 
 			for my $arg (@args) {
 				# Recursive Support
-				next unless $rules->{$key}->{rules};
 				next unless ref $arg eq 'HASH';
-				Dwarf::Data::Validator->validate($rules->{$key}->{rules}, $arg);
+				Dwarf::Data::Validator->validate($value->{rules}, $arg, $opts);
 			}
 
-			delete $rules->{$key}->{rules};
-			next;
+			delete $value->{rules};
 		}
 
-		my $value = $rules->{$key};
-		my ($isa, $default) = split /\s*=\s*/, $value;
-		
-		$value = { isa => $isa };
-		$value->{default} = $default if $default;
-
-		if ($isa =~ m/^(.+)\?$/) {
-			$value->{isa} = $1 . '|Undef';
-			$value->{optional} = 1;
-
-			# Optional でデフォルト値がある場合、バリューが undef ならキー毎削除する
-			delete $args->{$key} if $default and not defined $args->{$key};
-		}
-		
 		$rules->{$key} = $value;
 	}
 
@@ -52,7 +77,7 @@ sub validate {
 		my $error = Dwarf::Data::Validator->handle_errors($package, $rules, $args, $errors);
 		croak $error;
 	}
-	
+
 	return wantarray ? @ret : \@ret;
 }
 

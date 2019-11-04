@@ -129,9 +129,22 @@ sub select_query_as_json {
 	my ($self, $query, $as) = @_;
 	my $sql = qq{
 		SELECT
-			COALESCE(JSON_AGG($as), '[]') AS $as
+			COALESCE(JSON_AGG(${as}2), '[]') AS $as
 		FROM
-			(@{[ $query->sql ]}) AS $as
+			(@{[ $query->sql ]}) AS ${as}2
+	};
+	$self->select(qq{ ($sql) AS $as })
+		->add_binds($query->binds);
+	return $self;
+}
+
+sub select_query_to_json {
+	my ($self, $query, $as) = @_;
+	my $sql = qq{
+		SELECT
+			TO_JSON(${as}2) AS $as
+		FROM
+			(@{[ $query->sql ]}) AS ${as}2
 	};
 	$self->select(qq{ ($sql) AS $as })
 		->add_binds($query->binds);
@@ -228,6 +241,7 @@ sub add_where_if_defined {
 	return $self unless defined $value;
 	my $name = $key;
 	$name =~ s/\./_/g;
+	$name =~ s/^\s+(.+)\s+$/$1/;
 	$glue //= @{ $self->{where_queries} } == 0 ? "" : "AND";
 	push @{ $self->{where_queries} }, qq{ $glue $key = :$name };
 	$self->{binds}->{$name} = $value;
@@ -239,6 +253,7 @@ sub add_where_if_not_blank {
 	return $self if not defined $value or $value eq '';
 	my $name = $key;
 	$name =~ s/\./_/g;
+	$name =~ s/^\s+(.+)\s+$/$1/;
 	$glue //= @{ $self->{where_queries} } == 0 ? "" : "AND";
 	push @{ $self->{where_queries} }, qq{ $glue $key = :$name };
 	$self->{binds}->{$name} = $value;
@@ -250,6 +265,7 @@ sub add_where_as_like_if_defined {
 	return $self unless defined $value;
 	my $name = $key;
 	$name =~ s/\./_/g;
+	$name =~ s/^\s+(.+)\s+$/$1/;
 	$glue //= @{ $self->{where_queries} } == 0 ? "" : "AND";
 	push @{ $self->{where_queries} }, qq{ $glue $key LIKE '%' || :$name || '%' };
 	$self->{binds}->{$name} = $value;

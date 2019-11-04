@@ -2,6 +2,7 @@ package Dwarf::Module::SocialMedia::Facebook;
 use Dwarf::Pragma;
 use parent 'Dwarf::Module';
 use Dwarf::HTTP::Async;
+use Dwarf::Util qw/encode_utf8/;
 use DateTime;
 use DateTime::Format::HTTP;
 use HTTP::Request::Common ();
@@ -23,10 +24,10 @@ sub init {
 	$self->{ua_async} ||= Dwarf::HTTP::Async->new;
 
 	$self->{urls} ||= {
-		api           => 'https://graph.facebook.com',
+		api           => 'https://graph.facebook.com/v3.1',
 		old_api       => 'https://api.facebook.com',
-		authorization => 'https://graph.facebook.com/oauth/authorize',
-		access_token  => 'https://graph.facebook.com/oauth/access_token',
+		authorization => 'https://www.facebook.com/v3.1/dialog/oauth',
+		access_token  => 'https://graph.facebook.com/v3.1/oauth/access_token',
 	};
 
 	$self->{on_error} ||= sub { die @_ };
@@ -216,6 +217,7 @@ sub get_authorization_url {
 
 	$params{client_id} ||= $self->key;
 	$params{scope}     ||= 'publish_stream,read_stream,user_photos,user_likes';
+	$params{state}       = $params{state} if $params{state};
 
 	my $uri = URI->new($self->urls->{authorization});
 	$uri->query_form(%params);
@@ -243,9 +245,10 @@ sub request_access_token {
 		return;
 	}
 
-	my $access_token = $res->decoded_content;
-	$access_token =~ s/^access_token=//;
-	$access_token =~ s/&expires=[0-9]+$//;
+	my $content = eval { decode_json(encode_utf8 $res->decoded_content) };
+	die "Couldn't decode JSON: $@" if $@;
+
+	my $access_token = $content->{access_token};
 
 	$self->access_token($access_token);
 }

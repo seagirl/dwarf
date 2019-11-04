@@ -302,12 +302,12 @@ rule FILTER => sub {
 	my $opts = {
 		override_param => 1,
 	};
-	
+
 	if (not ref $filter) {
 		$filter = $Dwarf::Validator::Filters->{uc $filter}
 			or Carp::croak("$filter is not defined.");
 	}
-	
+
 	Carp::croak("\$filter must be coderef.") if ref $filter ne 'CODE';
 
 	$_ = $filter->($_, \@args, $opts);

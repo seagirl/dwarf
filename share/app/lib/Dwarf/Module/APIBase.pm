@@ -1,6 +1,7 @@
 package Dwarf::Module::APIBase;
 use Dwarf::Pragma;
 use parent 'Dwarf::Module';
+use Dwarf::Data::Validator;
 use Dwarf::Validator;
 use Dwarf::Validator::Constraint;
 use Dwarf::Util qw/safe_decode_json encode_utf8/;
@@ -23,10 +24,10 @@ sub init {
 	$c->add_trigger(AFTER_RENDER => $self->can('did_render'));
 	$c->add_trigger(ERROR => $self->can('receive_error'));
 	$c->add_trigger(SERVER_ERROR => $self->can('receive_server_error'));
-	
+
 	$self->header('X-Content-Type-Options' => 'nosniff'); # http://blogs.msdn.com/b/ie/archive/2008/07/02/ie8-security-part-v-comprehensive-protection.aspx
 	$self->header('X-Frame-Options' => 'DENY'); # http://blog.mozilla.com/security/2010/09/08/x-frame-options/
-	
+
 	$self->init_plugins($c);
 
 	$self->type('application/json; charset=UTF-8');
@@ -66,7 +67,7 @@ sub init_plugins  {
 		'XML::Simple' => {
 			NoAttr        => 1,
 			KeyAttr       => [],
-			SuppressEmpty => '' 
+			SuppressEmpty => ''
 		},
 	);
 }
@@ -108,10 +109,11 @@ sub validate_json_body {
 sub validate_response {
 	my ($self, @rules) = @_;
 	return if $self->c->is_production;
+	return unless @rules;
 
 	my $res = $self->c->response->body;
 
-	eval { $self->args({ @rules }, $self, $res) };
+	eval { Dwarf::Data::Validator->validate({ @rules }, $res, { convert_valueobject => 1 }) };
 	if ($@) {
 		$self->c->error->ERROR($@);
 	}
