@@ -151,7 +151,7 @@ subtest "model" => sub {
 	my $c = Dwarf->new;
 	$c->{namespace} = 'Dwarf::Test';
 	my $m = $c->model('Hoge');
-	is $c->models->{'Dwarf::Test::Model::Hoge'}, $m, 'works fine';
+	is $c->modules->{'Dwarf::Test::Model::Hoge'}, $m, 'works fine';
 };
 
 subtest "load_plugin" => sub {
