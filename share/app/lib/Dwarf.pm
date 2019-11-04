@@ -27,7 +27,7 @@ use constant {
 };
 
 use Dwarf::Accessor {
-	ro => [qw/namespace base_dir env config error request response router route handler handler_class ext models state/],
+	ro => [qw/namespace base_dir env config error request response router route handler handler_class ext modules state/],
 	rw => [qw/stash request_handler_prefix request_handler_method/],
 };
 
@@ -93,7 +93,7 @@ sub init {
 	$self->{env}                    ||= {};
 	$self->{namespace}              ||= ref $self;
 	$self->{base_dir}               ||= abs_path(catfile(dirname(filename($self)), '..'));
-	$self->{models}                 ||= {};
+	$self->{modules}                ||= {};
 	$self->{state}                  ||= BEFORE_DISPATCH;
 	$self->{stash}                  ||= {};
 	$self->{request_handler_prefix} ||= join '::', $self->namespace, 'Controller';
@@ -418,7 +418,7 @@ sub model {
 		$package = $prefix . '::' . $package;
 	}
 
-	$self->models->{$package} //= $self->create_module($package, @_);
+	$self->modules->{$package} //= $self->create_module($package, @_);
 }
 
 sub create_module {

@@ -263,6 +263,11 @@ rule BASE64_SIZE => sub {
 	return $length < $expected;
 };
 
+rule PATH_EXISTS => sub {
+	return 0 unless defined($_);
+	return 0 unless -e $_;
+	return 1;
+};
 
 file_rule FILE_NOT_NULL => sub {
 	return 0 if not defined($_);
