@@ -1,9 +1,9 @@
 package Dwarf::Data::Validator;
 use Dwarf::Pragma;
 use Dwarf::Util qw/load_class/;
+use Dwarf::Data::Validator::Core;
 use Carp qw(croak);
 use Data::Dumper;
-use Data::Validator;
 
 sub validate {
 	my ($class, $rules, $args, $opts) = @_;
@@ -69,7 +69,7 @@ sub validate {
 		$rules->{$key} = $value;
 	}
 
-	my $validator = Data::Validator->new(%$rules)->with(qw/NoRestricted AllowExtra NoThrow/);
+	my $validator = Dwarf::Data::Validator::Core->new(%$rules);
 	my @ret = $validator->validate($args);
 
 	if ($validator->has_errors) {
