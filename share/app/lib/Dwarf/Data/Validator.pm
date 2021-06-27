@@ -26,27 +26,31 @@ sub validate {
 			$value->{optional} = 1;
 
 			# Optional でデフォルト値がある場合、バリューが undef ならキー毎削除する
-			delete $args->{$key} if $value->{default}and not defined $args->{$key};
+			delete $args->{$key} if $value->{default} and not defined $args->{$key};
 		}
 
-		# ValueObject を HashRef + rules に変換
-		if ($opts->{convert_valueobject} and $value->{isa} =~ /^App::ValueObject::/) {
+		# ViewModel を HashRef + rules に変換
+		if ($opts->{convert_valueobject} and $value->{isa} =~ /^(Maybe\[)?App::ViewModel::/) {
 			my $class_name = $value->{isa};
 			my $optional = $class_name =~ /(Undef|Maybe|)/;
 			$class_name =~ s/\|Undef//g;
-			$class_name =~ s/Maybe\[\]//g;
+			if ($class_name =~ /Maybe\[(.+)\]/) {
+				$class_name = $1;
+			}
 			load_class($class_name);
 			$value->{isa} = 'HashRef';
 			$value->{optional} = 1 if $optional;
 			$value->{rules} = $class_name->validation_rules_for_attributes;
 		}
 
-		# [ValueObject] を ArrayRef[HashRef] + rules に変換
-		if ($opts->{convert_valueobject} and $value->{isa} =~ /^ArrayRef\[(App::ValueObject::.+)\]$/) {
+		# [ViewModel] を ArrayRef[HashRef] + rules に変換
+		if ($opts->{convert_valueobject} and $value->{isa} =~ /^ArrayRef\[(App::ViewModel::.+)\]$/) {
 			my $class_name = $1;
 			my $optional = $class_name =~ /(Undef|Maybe|)/;
 			$class_name =~ s/\|Undef//g;
-			$class_name =~ s/Maybe\[\]//g;
+			if ($class_name =~ /Maybe\[(.+)\]/) {
+				$class_name = $1;
+			}
 			load_class($class_name);
 			$value->{isa} = 'ArrayRef[HashRef]';
 			$value->{optional} = 1 if $optional;
