@@ -19,7 +19,7 @@ requires 'DateTime::Format::Strptime';
 requires 'Devel::StackTrace';
 requires 'DBI';
 requires 'DBD::Pg';
-requires 'Devel::Stacktrace';
+requires 'Devel::StackTrace';
 requires 'Email::MIME';
 requires 'Email::Sender::Simple';
 requires 'Email::Valid';
