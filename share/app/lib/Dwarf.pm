@@ -8,6 +8,7 @@ use Dwarf::Trigger;
 use Dwarf::Util qw/capitalize read_file filename installed load_class dwarf_log/;
 use Cwd 'abs_path';
 use Data::Dumper;
+use Devel::StackTrace;
 use File::Basename 'dirname';
 use File::Spec::Functions 'catfile';
 use Module::Find;
@@ -28,7 +29,7 @@ use constant {
 
 use Dwarf::Accessor {
 	ro => [qw/namespace base_dir env config error request response router route handler handler_class ext modules state/],
-	rw => [qw/stash request_handler_prefix request_handler_method/],
+	rw => [qw/stash error_stacktrace request_handler_prefix request_handler_method/],
 };
 
 sub _build_config {
@@ -162,6 +163,20 @@ sub dispatch {
 
 	dwarf_log 'dispatch Dwarf';
 
+	local $SIG{__DIE__} = sub {
+		my $error = shift;
+
+		if ($error =~ /Can't locate .+\.pm in/) {
+			return;
+		}
+
+		if ($self->error_stacktrace) {
+			return;
+		}
+
+		$self->{error_stacktrace} = Devel::StackTrace->new(skip_frames => 1);
+	};
+
 	eval {
 		eval {
 			my $controller = $self->route->{controller};
@@ -177,7 +192,7 @@ sub dispatch {
 			return $self->not_found unless $method;
 
 			$self->handler->init($self);
-			
+
 			my $body = $self->handler->$method($self, @_);
 			$self->body($body);
 
@@ -209,7 +224,7 @@ sub dispatch {
 			}
 		}
 
-		return $self->handle_server_error($error);
+		return $self->handle_server_error($error, $self->error_stacktrace);
 	}
 }
 
@@ -324,12 +339,12 @@ sub handle_error {
 }
 
 sub handle_server_error {
-	my ($self, $error) = @_;
+	my ($self, $error, $stacktrace) = @_;
 	$self->status(500);
 
 	my @code = $self->get_trigger_code('SERVER_ERROR');
 	for my $code (@code) {
-		my $body = $code->($self->_make_args($error));
+		my $body = $code->($self->_make_args($error, $stacktrace));
 		next unless $body;
 		return $self->body($body);
 	}

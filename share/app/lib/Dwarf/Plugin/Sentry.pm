@@ -11,6 +11,7 @@ use Sentry::Raven;
 sub init {
 	my ($class, $c, $conf) = @_;
 	$conf ||= {};
+	$conf->{stacktrace} //= Devel::StackTrace->new(skip_frames => 1);
 	$conf->{MAX_HTTP_DATA} //= 2048;
 
 	die "dsn must be specified." unless $conf->{dsn};
@@ -20,10 +21,9 @@ sub init {
 
 		chomp($message);
 
-		my $stacktrace = Devel::StackTrace->new(skip_frames => 1);
 		my $sentry = Sentry::Raven->new(sentry_dsn => $conf->{dsn});
 
-		my %stacktrace_context = $sentry->stacktrace_context($sentry->_get_frames_from_devel_stacktrace($stacktrace));
+		my %stacktrace_context = $sentry->stacktrace_context($sentry->_get_frames_from_devel_stacktrace($conf->{stacktrace}));
 
 		my $req = $self->request;
 		my $hdr = [ map { my $k = $_; map { { $k => $_ } } $req->headers->header($_) } $req->headers->header_field_names ];

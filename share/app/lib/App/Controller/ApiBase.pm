@@ -39,7 +39,7 @@ sub init_plugins {
 			RootName      => '<APP_NAME>',
 			NoAttr        => 1,
 			KeyAttr       => [],
-			SuppressEmpty => '' 
+			SuppressEmpty => ''
 		},
 
 		'HTTP::Cache' => {
@@ -80,22 +80,25 @@ after 'will_render' => sub {
 
 # 500 系のエラー
 sub receive_server_error {
-	my ($self, $c, $error) = @_;
+	my ($self, $c, $error, $stacktrace) = @_;
 
 	$error ||= 'Internal Server Error';
 	print STDERR sprintf "[Server Error] %s\n", $error;
 
-	load_plugins('Devel::StackTrace' => {});
-
 	# if (conf('/sentry/dsn')) {
-	# 	load_plugins(Sentry => { dsn => conf('/sentry/dsn') });
+	# 	load_plugins(Sentry => {
+	# 		dsn        => conf('/sentry/dsn'),
+	# 		stacktrace => $stacktrace,
+	# 	});
 	# 	my %opt;
 	# 	# ユーザー情報を追加できる。
-	# 	if (session) {
-	# 		$opt{user_context} = { username => ... };
-	# 	}
+	# 	# if (session) {
+	# 	# 	$opt{user_context} = { username => ... };
+	# 	# }
 	# 	$c->call_sentry($error, %opt);
 	# }
+
+	# load_plugins('Devel::StackTrace' => { processor => $stacktrace });
 
 	my $data = {
 		error_code    => 500,
