@@ -30,7 +30,7 @@ sub generate {
 	my $schemas = $data->{components}->{schemas};
 
 	my %valueobjects;
-	for my $module_name (keys $schemas) {
+	for my $module_name (keys %$schemas) {
 		$valueobjects{ $module_name } //= {};
 
 		my $schema = $schemas->{ $module_name };

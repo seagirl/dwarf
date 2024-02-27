@@ -46,7 +46,7 @@ sub generate {
 	print "!!!!!Add these into App::add_route method!!!!!\n\n";
 
 	my %controllers;
-	for my $path (sort keys $paths) {
+	for my $path (sort keys %$paths) {
 		my $module_name = $self->path_to_module_name({ path => $path });
 		$controllers{ $module_name } //= {};
 
