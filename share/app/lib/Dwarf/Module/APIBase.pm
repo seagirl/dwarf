@@ -6,14 +6,18 @@ use Dwarf::Validator;
 use Dwarf::Validator::Constraint;
 use Dwarf::Util qw/safe_decode_json encode_utf8/;
 use Carp qw/croak/;
+use HTTP::Date;
+use Scalar::Util qw/blessed/;
 
 use Dwarf::Accessor {
-	ro => [qw/autoflush_validation_error/],
+	ro => [qw/autoflush_validation_error will_check_json_hijack/],
 };
 
 # バリデーションエラー時に直ちにエラーを送出するかどうか
 sub _build_autoflush_validation_error { 1 }
 
+# JSON からのハイジャックをチェックするかどうか
+sub _build_will_check_json_hijack { 1 }
 
 sub init {
 	my ($self, $c) = @_;
@@ -25,6 +29,9 @@ sub init {
 	$c->add_trigger(ERROR => $self->can('receive_error'));
 	$c->add_trigger(SERVER_ERROR => $self->can('receive_server_error'));
 
+	$self->header('Pragma' => 'no-cache');
+	$self->header('Cache-Control' => 'no-cache');
+	$self->header('Expires' => HTTP::Date::time2str(time - 24 * 60 * 60));
 	$self->header('X-Content-Type-Options' => 'nosniff'); # http://blogs.msdn.com/b/ie/archive/2008/07/02/ie8-security-part-v-comprehensive-protection.aspx
 	$self->header('X-Frame-Options' => 'DENY'); # http://blog.mozilla.com/security/2010/09/08/x-frame-options/
 
@@ -35,7 +42,7 @@ sub init {
 	# defense from JSON hijacking
 	my $user_agent = $c->req->user_agent || '';
 	my $request_method = $c->req->method || 'GET';
-	if ((!$c->req->header('X-Requested-With')) && $user_agent =~ /android/i && defined $c->req->header('Cookie') && $request_method eq 'GET') {
+	if ($self->will_check_json_hijack && (!$c->req->header('X-Requested-With')) && $user_agent =~ /android/i && defined $c->req->header('Cookie') && $request_method eq 'GET') {
 		$c->{response} = $c->req->new_response;
 		$c->res->status(403);
 		$c->res->content_type('text/html; charset=utf-8');

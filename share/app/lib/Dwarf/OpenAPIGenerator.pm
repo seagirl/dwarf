@@ -1,7 +1,7 @@
 package Dwarf::OpenAPIGenerator;
 use Dwarf::Pragma;
 use Dwarf::OpenAPIGenerator::API;
-use Dwarf::OpenAPIGenerator::ValueObject;
+use Dwarf::OpenAPIGenerator::ViewModel;
 use File::Slurp qw/read_file/;
 use JSON;
 
@@ -32,9 +32,9 @@ sub generate_api {
 	$generator->generate({ data => $self->data });
 }
 
-sub generate_valueobject {
+sub generate_viewmodel {
 	my ($self) = @_;
-	my $generator = Dwarf::OpenAPIGenerator::ValueObject->new;
+	my $generator = Dwarf::OpenAPIGenerator::ViewModel->new;
 	$generator->generate({ data => $self->data });
 }
 

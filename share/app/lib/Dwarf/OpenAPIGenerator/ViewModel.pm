@@ -1,4 +1,4 @@
-package Dwarf::OpenAPIGenerator::ValueObject;
+package Dwarf::OpenAPIGenerator::ViewModel;
 use Dwarf::Pragma;
 use Dwarf::OpenAPIGenerator::Util qw/read_filehandle write_file_by_module_name get_ref/;
 use Dwarf::Util qw/merge_hash/;
@@ -115,7 +115,13 @@ sub translate_type {
 	my $property = $args->{property} or die "property must be specified.";
 
 	if ($property->{type}) {
-		my $type = $TYPE_MAP->{ $property->{type} } // 'Defined';
+		my $type = $TYPE_MAP->{ $property->{type} };
+
+		if (not $type and $property->{title}) {
+			$type = 'App::ViewModel::' . $property->{title};
+		}
+
+		$type //= 'Defined';
 
 		if ($type eq 'ArrayRef' and $property->{items}) {
 			my $subtype = $self->translate_type({ property => $property->{items} });
@@ -127,7 +133,7 @@ sub translate_type {
 
 	if ($property->{'$ref'}) {
 		my $ref = $property->{'$ref'};
-		$ref =~ s/#\/components\/schemas\//App::ValueObject::/;
+		$ref =~ s/#\/components\/schemas\//App::ViewModel::/;
 		return $ref;
 	}
 
@@ -138,7 +144,7 @@ sub generate_module {
 	my ($self, $args) = @_;
 
 	my $module_name = $args->{module_name};
-	my $prefix = 'lib/App/ValueObject/';
+	my $prefix = 'lib/App/ViewModel/';
 
 	my $content = $self->tx->render_string($self->template, {
 		class_name => $module_name,
@@ -153,7 +159,7 @@ sub generate_module {
 1;
 
 __DATA__
-package App::ValueObject::<:$class_name:>;
+package App::ViewModel::<:$class_name:>;
 use Mouse;
 
 with qw/Dwarf::Roles::Validatable Dwarf::Roles::HashEncodable/;

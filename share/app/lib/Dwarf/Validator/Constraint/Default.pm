@@ -324,6 +324,12 @@ filter TRIM => sub {
 	my ($value, $args, $opts) = @_;
 	return $value unless $value;
 	$value =~ s/^\s+|\s+$//g;
+
+	# 文字数制限
+	if (defined $args->[0] && $args->[0] =~ /^\d+$/) {
+		$value = substr($value, 0, $args->[0]);
+	}
+
 	$value;
 };
 

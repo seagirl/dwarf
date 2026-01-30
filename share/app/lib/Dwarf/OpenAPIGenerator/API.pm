@@ -291,7 +291,13 @@ sub translate_type2 {
 	my $property = $args->{property} or die "property must be specified.";
 
 	if ($property->{type}) {
-		my $type = $TYPE_MAP2->{ $property->{type} } // 'Defined';
+		my $type = $TYPE_MAP2->{ $property->{type} };
+
+		if (not $type and $property->{title}) {
+			$type = 'App::ViewModel::' . $property->{title};
+		}
+
+		$type //= 'Defined';
 
 		if ($type eq 'ArrayRef' and $property->{items}) {
 			my $subtype = $self->translate_type2({ property => $property->{items} });
@@ -303,7 +309,7 @@ sub translate_type2 {
 
 	if ($property->{'$ref'}) {
 		my $ref = $property->{'$ref'};
-		$ref =~ s/#\/components\/schemas\//App::ValueObject::/;
+		$ref =~ s/#\/components\/schemas\//App::ViewModel::/;
 		return $ref;
 	}
 
@@ -333,6 +339,8 @@ sub get_example {
 		if ($property->{type} eq 'object' and $property->{properties}) {
 			my $object = {};
 			for my $key (sort keys %{ $property->{properties} }) {
+				$property->{properties}->{ $key } or next;
+
 				my $subtype = $self->get_example({
 					property => $property->{properties}->{ $key },
 					data     => $data,
@@ -346,7 +354,7 @@ sub get_example {
 	}
 
 	if ($property->{'$ref'}) {
-		my $ref = get_ref($data, $property->{'$ref'});
+		my $ref = get_ref($data, $property->{'$ref'}) or next;
 		return $self->get_example({
 			property => $ref,
 			data     => $data,

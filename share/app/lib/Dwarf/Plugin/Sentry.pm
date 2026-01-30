@@ -41,8 +41,12 @@ sub init {
 			env     => \%env
 		);
 
+		my $environment = 'unknown';
+		$environment = $c->config_name if $c->can('config_name');
+
 		my %context = (
-			culprit => $0,
+			# culprit => $0,
+			environment => $environment,
 			$sentry->exception_context($message),
 			%stacktrace_context,
 			%rc,

@@ -3,6 +3,7 @@ use Dwarf::Pragma;
 use parent 'Dwarf::Module';
 use Dwarf::Util qw/merge_hash/;
 use Dwarf::Validator;
+use HTTP::Date;
 
 use Dwarf::Accessor {
 	ro => [qw/autoflush_validation_error/],
@@ -27,6 +28,9 @@ sub init {
 
 	$self->type('text/html; charset=UTF-8');
 
+	$self->header('Pragma' => 'no-cache');
+	$self->header('Cache-Control' => 'no-cache');
+	$self->header('Expires' => HTTP::Date::time2str(time - 24 * 60 * 60));
 	$self->header('X-Content-Type-Options' => 'nosniff'); # http://blogs.msdn.com/b/ie/archive/2008/07/02/ie8-security-part-v-comprehensive-protection.aspx
 	$self->header('X-Frame-Options' => 'DENY'); # http://blog.mozilla.com/security/2010/09/08/x-frame-options/
 
@@ -84,8 +88,8 @@ sub receive_error {
 
 	for my $message (@{ $error->messages }) {
 		my $code   = $message->data->[0];
-		my $param  = $message->data->[1];
-		my $detail = $message->data->[2];
+		my $param  = $message->data->[1] // '';
+		my $detail = $message->data->[2] // {};
 
 		$self->{error_vars}->{error}->{$param} = merge_hash(
 			$self->{error_vars}->{error}->{$param},
@@ -107,4 +111,3 @@ sub receive_server_error {
 }
 
 1;
-

@@ -116,7 +116,7 @@ sub decode_id_token {
 		}
 
 		$valid_signature = encode_base64url decode_base64url $valid_signature;
-	} 
+	}
 
 	die "Something wrong with JWT header. Couldn't specify hash algorithm." unless $valid_signature;
 	die "Invalid signature." unless $signature eq $valid_signature;
@@ -179,8 +179,7 @@ sub validate {
 		$content = $res->decoded_content;
 	}
 
-	# [todo] 
-	# 	check error status codes
+	# TODO (Priority Low): check error status codes
 
 	return $content;
 }

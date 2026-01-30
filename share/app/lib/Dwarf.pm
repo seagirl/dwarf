@@ -163,6 +163,15 @@ sub dispatch {
 
 	dwarf_log 'dispatch Dwarf';
 
+	# Time::Piece が strptime でエラーを吐くので、それを無視する
+	local $SIG{__WARN__} = sub {
+		my $error = shift;
+		if ($error =~ /garbage at end of string in strptime/) {
+			return;
+		}
+		warn $error;
+	};
+
 	local $SIG{__DIE__} = sub {
 		my $error = shift;
 

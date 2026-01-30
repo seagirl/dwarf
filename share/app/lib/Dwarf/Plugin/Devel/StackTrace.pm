@@ -6,21 +6,20 @@ use Devel::StackTrace;
 sub init {
 	my ($class, $c, $conf) = @_;
 	$conf ||= {};
-	$conf->{processor} //= Devel::StackTrace->new;
 
 	add_method($c, stacktrace => sub {
 		my ($self, $error) = @_;
-		_build_stacktrace($self->is_production, $error, $conf->{processor});
+		_build_stacktrace($self->is_production, $error);
 	});
 }
 
 sub _build_stacktrace {
-	my ($is_production, $error, $processor) = @_;
+	my ($is_production, $error) = @_;
 	$error //= '';
 
 	return '' if $is_production;
 
-	my @frames = $processor->frames;
+	my @frames = Devel::StackTrace->new()->frames;
 
 	$error .= "\n";
 	$error .= join "\n", map {

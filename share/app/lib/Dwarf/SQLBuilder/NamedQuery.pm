@@ -32,6 +32,7 @@ sub new_query {
 	$self->{queries} = [];
 
 	$self->new_binds;
+	$self->new_queries;
 	$self->new_select_queries;
 	$self->new_from_queries;
 	$self->new_join_queries;
@@ -55,6 +56,7 @@ sub new_query {
 }
 
 sub new_binds            { $_[0]->{binds}            = {} };
+sub new_queries          { $_[0]->{queries}          = [] };
 sub new_select_queries   { $_[0]->{select_queries}   = [] };
 sub new_from_queries     { $_[0]->{from_queries}     = [] };
 sub new_join_queries     { $_[0]->{join_queries}     = [] };
