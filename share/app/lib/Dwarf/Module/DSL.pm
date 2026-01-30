@@ -13,14 +13,14 @@ use Dwarf::Accessor {
 
 our @FUNC = qw/
 	self app c model m repository qbuilder usecase presenter
-	conf db error e env log debug
+	conf db error e env log log_info log_error debug
 	session param parameters
 	request req method
 	response res status type header headers body
 	not_found unauthorized finish redirect
 	is_cli is_production
 	load_plugin load_plugins
-	render dump new_query new_named_query args
+	render dump new_query new_named_query args ret
 /;
 
 sub new {
@@ -52,6 +52,8 @@ sub error           { shift->c->error(@_) }
 sub e               { shift->c->error(@_) }
 sub env             { shift->c->env }
 sub log             { shift->c->log(@_) }
+sub log_info        { shift->c->log_info(@_) }
+sub log_error       { shift->c->log_error(@_) }
 sub debug           { shift->c->debug(@_) }
 
 sub session         { shift->c->session(@_) }
@@ -87,6 +89,13 @@ sub args {
 	croak 'rules must be HashRef' unless ref $rules eq 'HASH';
 	my @ret = Dwarf::Data::Validator->validate($rules, $args);
 	return wantarray ? ($self, $ret[0]) : $ret[0];
+}
+
+sub ret {
+	my ($self, $rules, $value) = @_;
+	croak 'rules must be specified' unless defined $rules;
+	my @ret = Dwarf::Data::Validator->validate({ return_value => $rules }, { return_value => $value });
+	return wantarray ? ($ret[0]->{return_value}) : $ret[0]->{return_value};
 }
 
 sub model {
@@ -198,7 +207,7 @@ sub _check_permission {
 				or croak "$method is not allowed in Repository";
 		}
 		if (/^App::QueryBuilder::/) {
-			$self->_check_methods($method => [qw/model qbuilder/]) # model は外したい
+			$self->_check_methods($method => [qw/model repository qbuilder/]) # model / repository は外したい
 				or croak "$method is not allowed in QueryBuilder";
 		}
 		if (/^App::Usecase::/) {
