@@ -3,30 +3,37 @@ use Data::Dumper;
 use Test::More 0.88;
 use Test::PostgreSQL;
 use App;
-use Dwarf::Util qw/read_file/;
+use Dwarf::Util qw/read_file installed/;
 
-my $pgsql = Test::PostgreSQL->new()
-	or plan skip_all => $Test::PostgreSQL::errstr;
+subtest 'db' => sub {
+	my $installed = installed('Test::PostgreSQL');
 
-my $c = App->new;
+	SKIP: {
+		skip 'skip because Test::PostgreSQL is not installed' unless $installed;
 
-# DB の接続先を Test::PostgreSQL に上書き
-$c->conf(db => {
-	master => {
-		dsn => $pgsql->dsn,
-	}
-});
+		my $pgsql = Test::PostgreSQL->new()
+			or plan skip_all => $Test::PostgreSQL::errstr;
 
-# Teng 再読み込み
-$c->load_plugin('Teng');
+		my $c = App->new;
 
-do {
-	my $txn = $c->db->txn_scope;
-	$c->db->do(read_file($c->base_dir . "/sql/01_sessions.sql"));
-	my $itr = $c->db->search_by_sql('select count(*) from sessions');
-	ok $itr->next->count >= 0, '(select count(*) from sessions) >= 0';
-	$txn->commit;
+		# DB の接続先を Test::PostgreSQL に上書き
+		$c->conf(db => {
+			master => {
+				dsn => $pgsql->dsn,
+			}
+		});
+
+		# Teng 再読み込み
+		$c->load_plugin('Teng');
+
+		do {
+			my $txn = $c->db->txn_scope;
+			$c->db->do(read_file($c->base_dir . "/sql/01_sessions.sql"));
+			my $itr = $c->db->search_by_sql('select count(*) from sessions');
+			ok $itr->next->count >= 0, '(select count(*) from sessions) >= 0';
+			$txn->commit;
+		};
+	};
 };
 
 done_testing();
-

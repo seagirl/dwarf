@@ -1,18 +1,23 @@
 package Dwarf::Module::APIBase;
 use Dwarf::Pragma;
 use parent 'Dwarf::Module';
+use Dwarf::Data::Validator;
 use Dwarf::Validator;
 use Dwarf::Validator::Constraint;
 use Dwarf::Util qw/safe_decode_json encode_utf8/;
 use Carp qw/croak/;
+use HTTP::Date;
+use Scalar::Util qw/blessed/;
 
 use Dwarf::Accessor {
-	ro => [qw/autoflush_validation_error/],
+	ro => [qw/autoflush_validation_error will_check_json_hijack/],
 };
 
 # バリデーションエラー時に直ちにエラーを送出するかどうか
 sub _build_autoflush_validation_error { 1 }
 
+# JSON からのハイジャックをチェックするかどうか
+sub _build_will_check_json_hijack { 1 }
 
 sub init {
 	my ($self, $c) = @_;
@@ -23,10 +28,10 @@ sub init {
 	$c->add_trigger(AFTER_RENDER => $self->can('did_render'));
 	$c->add_trigger(ERROR => $self->can('receive_error'));
 	$c->add_trigger(SERVER_ERROR => $self->can('receive_server_error'));
-	
+
 	$self->header('X-Content-Type-Options' => 'nosniff'); # http://blogs.msdn.com/b/ie/archive/2008/07/02/ie8-security-part-v-comprehensive-protection.aspx
 	$self->header('X-Frame-Options' => 'DENY'); # http://blog.mozilla.com/security/2010/09/08/x-frame-options/
-	
+
 	$self->init_plugins($c);
 
 	$self->type('application/json; charset=UTF-8');
@@ -34,7 +39,7 @@ sub init {
 	# defense from JSON hijacking
 	my $user_agent = $c->req->user_agent || '';
 	my $request_method = $c->req->method || 'GET';
-	if ((!$c->req->header('X-Requested-With')) && $user_agent =~ /android/i && defined $c->req->header('Cookie') && $request_method eq 'GET') {
+	if ($self->will_check_json_hijack && (!$c->req->header('X-Requested-With')) && $user_agent =~ /android/i && defined $c->req->header('Cookie') && $request_method eq 'GET') {
 		$c->{response} = $c->req->new_response;
 		$c->res->status(403);
 		$c->res->content_type('text/html; charset=utf-8');
@@ -66,7 +71,7 @@ sub init_plugins  {
 		'XML::Simple' => {
 			NoAttr        => 1,
 			KeyAttr       => [],
-			SuppressEmpty => '' 
+			SuppressEmpty => ''
 		},
 	);
 }
@@ -108,10 +113,11 @@ sub validate_json_body {
 sub validate_response {
 	my ($self, @rules) = @_;
 	return if $self->c->is_production;
+	return unless @rules;
 
 	my $res = $self->c->response->body;
 
-	eval { $self->args({ @rules }, $self, $res) };
+	eval { Dwarf::Data::Validator->validate({ @rules }, $res, { convert_valueobject => 1 }) };
 	if ($@) {
 		$self->c->error->ERROR($@);
 	}

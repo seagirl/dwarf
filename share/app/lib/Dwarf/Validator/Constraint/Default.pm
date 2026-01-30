@@ -263,6 +263,11 @@ rule BASE64_SIZE => sub {
 	return $length < $expected;
 };
 
+rule PATH_EXISTS => sub {
+	return 0 unless defined($_);
+	return 0 unless -e $_;
+	return 1;
+};
 
 file_rule FILE_NOT_NULL => sub {
 	return 0 if not defined($_);
@@ -297,12 +302,12 @@ rule FILTER => sub {
 	my $opts = {
 		override_param => 1,
 	};
-	
+
 	if (not ref $filter) {
 		$filter = $Dwarf::Validator::Filters->{uc $filter}
 			or Carp::croak("$filter is not defined.");
 	}
-	
+
 	Carp::croak("\$filter must be coderef.") if ref $filter ne 'CODE';
 
 	$_ = $filter->($_, \@args, $opts);
@@ -319,6 +324,12 @@ filter TRIM => sub {
 	my ($value, $args, $opts) = @_;
 	return $value unless $value;
 	$value =~ s/^\s+|\s+$//g;
+
+	# 文字数制限
+	if (defined $args->[0] && $args->[0] =~ /^\d+$/) {
+		$value = substr($value, 0, $args->[0]);
+	}
+
 	$value;
 };
 

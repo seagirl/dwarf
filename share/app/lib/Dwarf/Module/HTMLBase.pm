@@ -3,6 +3,7 @@ use Dwarf::Pragma;
 use parent 'Dwarf::Module';
 use Dwarf::Util qw/merge_hash/;
 use Dwarf::Validator;
+use HTTP::Date;
 
 use Dwarf::Accessor {
 	ro => [qw/autoflush_validation_error/],
@@ -84,8 +85,8 @@ sub receive_error {
 
 	for my $message (@{ $error->messages }) {
 		my $code   = $message->data->[0];
-		my $param  = $message->data->[1];
-		my $detail = $message->data->[2];
+		my $param  = $message->data->[1] // '';
+		my $detail = $message->data->[2] // {};
 
 		$self->{error_vars}->{error}->{$param} = merge_hash(
 			$self->{error_vars}->{error}->{$param},
@@ -107,4 +108,3 @@ sub receive_server_error {
 }
 
 1;
-

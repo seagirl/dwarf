@@ -21,7 +21,7 @@ sub init_plugins {
 		'HTTP::Cache' => {
 			cache_policy => 'no_cache',
 		},
-		
+
 		'HTTP::Session' => {
 			session_key         => conf('/session/state/name'),
 			session_table       => conf('/session/store/table'),
@@ -38,7 +38,7 @@ sub init_plugins {
 }
 
 sub will_dispatch {
-	
+
 }
 
 # テンプレートに渡す共通の値を定義することなどに使う
@@ -49,13 +49,28 @@ sub will_dispatch {
 
 # 500 系のエラー
 sub receive_server_error {
-	my ($self, $c, $error) = @_;
-	print STDERR sprintf "[Server Error] %s\n", $error;
-	load_plugins('Devel::StackTrace' => {});
-	$self->{server_error_template}    ||= '500.html';
-	$self->{server_error_vars} ||= { error => $c->stacktrace($error) };
+	my ($self, $c, $error, $stacktrace) = @_;
+	my $error_string = sprintf "[Server Error] %s\n", $error;
+	print STDERR $error_string;
+
+	# if (conf('/sentry/dsn')) {
+	# 	load_plugins(Sentry => {
+	# 		dsn        => conf('/sentry/dsn'),
+	# 		stacktrace => $stacktrace,
+	# 	});
+	# 	my %opt;
+	# 	# ユーザー情報を追加できる。
+	# 	# if (session) {
+	# 	# 	$opt{user_context} = { username => ... };
+	# 	# }
+	# 	$c->call_sentry($error, %opt);
+	# }
+
+	load_plugins('Devel::StackTrace' => { processor => $stacktrace });
+	$self->{server_error_template} ||= '500.html';
+	$self->{server_error_vars}     ||= { error => $c->stacktrace($error) };
+
 	return $c->render($self->server_error_template, $self->server_error_vars);
 }
 
 1;
-

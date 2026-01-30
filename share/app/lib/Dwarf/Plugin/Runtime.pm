@@ -48,12 +48,8 @@ sub init {
 		my $run_time = Time::HiRes::tv_interval($start);
 		my $message = "[RUN TIME] " . $self->handler_class . ": " . $run_time;
 
-		if ($self->can('log')) {
-			if ($self->can('now')) {
-				$message .= sprintf " (%s %s)", $self->now->ymd('/'), $self->now->hms;
-			}
-			
-			$self->log->log(level => 'info', message => $message);
+		if ($self->can('log_info')) {
+			$self->log_info($message);
 		} else {
 			print STDERR $message . "\n";
 		}

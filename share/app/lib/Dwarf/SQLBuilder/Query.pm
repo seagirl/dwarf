@@ -49,7 +49,7 @@ sub new_query {
 		}
 		push @{ $self->{queries} }, $query;
 	}
-	
+
 	return $self;
 }
 
@@ -194,6 +194,14 @@ sub where {
 	return $self;
 }
 
+sub add_where {
+	my ($self, $value, $glue) = @_;
+	return $self unless defined $value;
+	$glue //= @{ $self->{where_queries} } == 0 ? "" : "AND";
+	push @{ $self->{where_queries} }, qq{ $glue $value };
+	return $self;
+}
+
 sub add_where_if_defined {
 	my ($self, $key, $value, $glue) = @_;
 	return $self unless defined $value;
@@ -249,7 +257,7 @@ sub _order_by {
 	$sort_key = pop @k;
 	$sort_key = $sort_key_map{$sort_key} if exists $sort_key_map{$sort_key};
 	$sort_key = $k[0] . '.' . $sort_key if @k;
-	
+
 	my $order_by = join ' ', $sort_key, $sort_order;
 	return $order_by;
 }

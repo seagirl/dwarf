@@ -1,6 +1,6 @@
 package Dwarf::Plugin::Log::Dispatch::FileRotate;
 use Dwarf::Pragma;
-use Dwarf::Util qw/add_method/;
+use Dwarf::Util qw/add_method encode_utf8/;
 use File::Basename qw/dirname/;
 use File::Path qw/make_path/;
 use Log::Dispatch::FileRotate;
@@ -38,7 +38,39 @@ sub init {
 		unless ($message =~ /\n$/) {
 			$message .= "\n";
 		}
-		$self->{'dwarf.log'}->log(level => 'debug', message => $message);
+		$self->{'dwarf.log'}->log(level => 'debug', message => encode_utf8($message));
+	});
+
+	add_method($c, log_info => sub {
+		my $self = shift;
+		return unless @_;
+		my $message = join '', @_;
+
+		unless ($message =~ /\n$/) {
+			$message .= "\n";
+		}
+
+		if ($self->can('now')) {
+			$message = sprintf "[INFO] (%s %s) %s", $self->now->ymd('/'), $self->now->hms, $message;
+		}
+
+		$self->{'dwarf.log'}->log(level => 'info', message => encode_utf8($message));
+	});
+
+	add_method($c, log_error => sub {
+		my $self = shift;
+		return unless @_;
+		my $message = join '', @_;
+
+		unless ($message =~ /\n$/) {
+			$message .= "\n";
+		}
+
+		if ($self->can('now')) {
+			$message = sprintf "[ERROR] (%s %s) %s", $self->now->ymd('/'), $self->now->hms, $message;
+		}
+
+		$self->{'dwarf.log'}->log(level => 'error', message => encode_utf8($message));
 	});
 }
 
