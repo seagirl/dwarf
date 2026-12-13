@@ -24,10 +24,10 @@ sub init {
 	$self->{ua_async} ||= Dwarf::HTTP::Async->new;
 
 	$self->{urls} ||= {
-		api           => 'https://graph.facebook.com/v3.1',
+		api           => 'https://graph.facebook.com',
 		old_api       => 'https://api.facebook.com',
-		authorization => 'https://www.facebook.com/v3.1/dialog/oauth',
-		access_token  => 'https://graph.facebook.com/v3.1/oauth/access_token',
+		authorization => 'https://www.facebook.com/dialog/oauth',
+		access_token  => 'https://graph.facebook.com/oauth/access_token',
 	};
 
 	$self->{on_error} ||= sub { die @_ };
