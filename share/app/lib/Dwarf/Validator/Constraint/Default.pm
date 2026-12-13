@@ -349,6 +349,14 @@ filter DEFAULT => sub {
 	$value;
 };
 
+filter BOOL_TO_INT => sub {
+	my ($value, $args, $opts) = @_;
+	return $value unless defined $value;
+	return 1 if lc $value eq 'true';
+	return 0 if lc $value eq 'false';
+	return $value;
+};
+
 filter BLANK_TO_NULL => sub {
 	my ($value, $args, $opts) = @_;
 	return undef unless defined $value;
