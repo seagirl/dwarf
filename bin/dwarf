@@ -27,7 +27,7 @@ $opts->{share_dir} ||= dist_dir("Cmd-Dwarf");
 my $dst = $opts->{output} . "/" . $opts->{name};
 
 my $src;
-for my $a (qw/app htdocs docker docker-compose.yml README.md/) {
+for my $a (qw/app htdocs docker docker-compose.yml README.md .env.example/) {
 	$src = $opts->{share_dir} . "/$a";
 	mkpath $dst unless -d $dst;
 	system "cp -rf $src $dst";
@@ -39,7 +39,8 @@ system "mkdir $dst/app/lib/App/Controller/Web" unless -d "$dst/app/lib/App/Contr
 system "mkdir $dst/app/lib/App/Validator" unless -d "$dst/app/lib/App/Validator";
 
 system "chmod +x $dst/app/script/*";
-system "find $dst -type f | xargs perl -i -pe 's/<APP_NAME>/$opts->{name}/g'";
+my $name_uc = uc($opts->{name}) =~ tr/-/_/r;
+system "find $dst -type f | xargs perl -i -pe 's/<APP_NAME>/$opts->{name}/g; s/<APP_NAME_UC>/$name_uc/g'";
 system "find $dst -type f | xargs chmod +w";
 system "chmod +x $dst/htdocs/dwarf/run.cgi";
 
