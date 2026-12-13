@@ -2,6 +2,7 @@ package Dwarf::Session::Store::DBI;
 use Dwarf::Pragma;
 use DBI;
 use MIME::Base64;
+use JSON;
 use Storable qw/nfreeze thaw/;
 
 use Dwarf::Accessor qw/
@@ -36,6 +37,9 @@ sub select {
     return unless ($data);
     return unless ( $expires > time() );
     
+    if ($data =~ /^\s*\{/) {
+        return JSON->new->utf8->decode($data);
+    }
     return thaw( decode_base64($data) );
 }
 

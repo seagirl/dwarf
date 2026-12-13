@@ -14,7 +14,6 @@ sub setup {
 			production  => 'Production',
 			development => [
 				'Development' => 'test',
-				'DevYoshizu'  => 'seagirl|yoshizu|tak|sb106|sb245|sb191',
 			],
 		},
  	);

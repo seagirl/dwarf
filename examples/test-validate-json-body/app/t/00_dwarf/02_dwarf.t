@@ -2,6 +2,8 @@ use Dwarf::Pragma;
 use Dwarf;
 use Dwarf::Util qw/load_class/;
 use Test::More 0.88;
+use File::Temp ();
+use File::Path ();
 
 subtest "config" => sub {
 	my $c = Dwarf->new;
@@ -64,9 +66,81 @@ subtest "dispatch" => sub {
 	});
 	$c->{namespace} = 'Dwarf::Test';
 	$c->{request_handler_prefix} = $c->namespace . '::Controller';
+	$c->{route} = { controller => $c->{request_handler_prefix} . '::Api::Ping' };
 	$c->dispatch;
 	my $res = $c->finalize;
 	is $res->[0], 200, 'works fine';
+};
+
+subtest "dispatch: controller file does not exist" => sub {
+	my $c = Dwarf->new(env => {
+		REQUEST_METHOD => 'GET',
+		PATH_INFO      => '/api/nothing',
+	});
+	$c->{namespace} = 'Dwarf::Test';
+	$c->{request_handler_prefix} = $c->namespace . '::Controller';
+	$c->{route} = { controller => $c->{request_handler_prefix} . '::Api::Nothing' };
+
+	my $stderr = '';
+	{
+		open my $fh, '>', \$stderr or die $!;
+		local *STDERR = $fh;
+		$c->dispatch;
+	}
+	my $res = $c->finalize;
+	is $res->[0], 404, 'returns 404';
+	is $stderr, '', 'does not output error';
+};
+
+subtest "dispatch: controller exists but fails to compile" => sub {
+	my $dir = File::Temp::tempdir(CLEANUP => 1);
+	File::Path::make_path("$dir/Dwarf/Test/Controller/Api");
+
+	my %source = (
+		MissingDependency => "use Dwarf::Test::Model::Nothing;\n",
+		SyntaxError       => "sub any {\n",
+	);
+	for my $name (keys %source) {
+		open my $fh, '>', "$dir/Dwarf/Test/Controller/Api/$name.pm" or die $!;
+		print $fh "package Dwarf::Test::Controller::Api::$name;\n" . $source{$name} . "1;\n";
+		close $fh;
+	}
+
+	local @INC = (@INC, $dir);
+
+	for my $name (sort keys %source) {
+		my $c = Dwarf->new(env => {
+			REQUEST_METHOD => 'GET',
+			PATH_INFO      => '/api/' . lc $name,
+		});
+		$c->{namespace} = 'Dwarf::Test';
+		$c->{request_handler_prefix} = $c->namespace . '::Controller';
+		$c->{route} = { controller => $c->{request_handler_prefix} . '::Api::' . $name };
+
+		my $stderr = '';
+		{
+			open my $fh, '>', \$stderr or die $!;
+			local *STDERR = $fh;
+			eval { $c->dispatch };
+		}
+		my $res = $c->finalize;
+		is $res->[0], 500, "$name: returns 500";
+		ok defined $c->error_stacktrace, "$name: takes stacktrace";
+	}
+};
+
+subtest "is_controller_not_found" => sub {
+	my $c = Dwarf->new;
+	$c->{route} = { controller => 'Dwarf::Test::Controller::Api::Nothing' };
+
+	ok $c->is_controller_not_found("Can't locate Dwarf/Test/Controller/Api/Nothing.pm in \@INC (you may need to install the Dwarf::Test::Controller::Api::Nothing module)"), 'controller file is missing';
+	ok !$c->is_controller_not_found("Can't locate Dwarf/Test/Model/Nothing.pm in \@INC (you may need to install the Dwarf::Test::Model::Nothing module)"), 'other file is missing';
+	ok !$c->is_controller_not_found("Can't locate Dwarf/Test/Controller/Api/Nothing/Child.pm in \@INC"), 'file under controller path is missing';
+	ok !$c->is_controller_not_found("syntax error at Dwarf/Test/Controller/Api/Nothing.pm line 2"), 'syntax error';
+	ok !$c->is_controller_not_found("died: Can't locate Dwarf/Test/Controller/Api/Nothing.pm in \@INC"), 'message does not start with the error';
+
+	$c->{route} = { controller => undef };
+	ok !$c->is_controller_not_found("Can't locate .pm in \@INC"), 'route has no controller';
 };
 
 subtest "finish" => sub {
@@ -114,6 +188,19 @@ subtest "handle_server_error" => sub {
 	is $res->[0], 500, 'works fine';
 };
 
+subtest "find_route" => sub {
+	my $c = Dwarf->new(env => {
+		REQUEST_METHOD => 'GET',
+		PATH_INFO      => '/api/ping',
+	});
+	my $route = $c->find_route;
+	is_deeply($route, {
+		controller => 'Dwarf::Controller::Api::Ping',
+		action     => undef,
+		splat      => ['ping']
+	}, 'works fine');
+};
+
 subtest "find_class" => sub {
 	my $c = Dwarf->new;
 	my ($class, $ext) = $c->find_class('/api/ping.json');
@@ -137,17 +224,7 @@ subtest "model" => sub {
 	my $c = Dwarf->new;
 	$c->{namespace} = 'Dwarf::Test';
 	my $m = $c->model('Hoge');
-	is $c->models->{'Dwarf::Test::Model::Hoge'}, $m, 'works fine';
-};
-
-subtest "proctitle" => sub {
-	my $c = Dwarf->new;
-	my $title = 'dwarf test';
-	$c->proctitle($title);
-	SKIP: {
-		skip('linux is not supported', 1) if $^O eq 'linux';
-		is $0, $title, 'proctitle works fine';
-	}
+	is $c->modules->{'Dwarf::Test::Model::Hoge'}, $m, 'works fine';
 };
 
 subtest "load_plugin" => sub {

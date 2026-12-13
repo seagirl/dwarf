@@ -5,10 +5,6 @@ use Data::Dumper;
 use Test::More 0.88;
 
 my $q = do {
-	my $file = 't/00_dwarf/file/post_data.txt';
-	open my $fh, "<", $file
-	  or die "missing test file $file";
-	binmode $fh;
 	my $env = {
 		'SCRIPT_NAME'       => '/dwarf/test/api/ping.json',
 		'SERVER_NAME'       => 'perl.org',

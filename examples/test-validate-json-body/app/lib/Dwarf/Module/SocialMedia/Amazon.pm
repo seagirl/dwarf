@@ -58,8 +58,8 @@ sub get_authorization_url {
 
 	$params{response_type}  = "code";
 	$params{client_id}    ||= $self->key;
-	# [todo] 
-	# 	add state parameters. 
+	# TODO (Priority Low):
+	# 	add state parameters.
 	# 	https://images-na.ssl-images-amazon.com/images/G/01/lwa/dev/docs/website-developer-guide._TTH_.pdf
 
 	my $uri = URI->new($self->urls->{authorization});
@@ -145,8 +145,7 @@ sub validate {
 		$content = $res->decoded_content;
 	}
 
-	# [todo] 
-	# 	check error status codes
+	# TODO (Priority Low): check error status codes
 
 	return $content;
 }

@@ -4,6 +4,7 @@ use Dwarf::Util qw/add_method/;
 use Dwarf::Session;
 use Dwarf::Session::State::Cookie;
 use Dwarf::Session::Store::DBI;
+use Dwarf::Session::State::Bearer;
 
 sub init {
 	my ($class, $c, $conf) = @_;
@@ -24,26 +25,43 @@ sub init {
 		$cookie_expires += time;
 	}
 
+	add_method($c, authorization => sub {
+		my $self = shift;
+		Dwarf::Session::State::Bearer->new(
+			alt_header => scalar $self->conf('/jwt/alt_authorization_header'),
+		)->authorization($self->request);
+	});
+
 	add_method($c, session => sub {
 		my $self = shift;
-		$self->{'dwarf.session'} ||= Dwarf::Session->new(
-			state => Dwarf::Session::State::Cookie->new(
-				param_name => $param_name,
-				name       => $session_key,
-				path       => $cookie_path,
-				domain     => $cookie_domain,
-				expires    => $cookie_expires,
-				secure     => $cookie_secure,
-				httponly   => $cookie_httponly,
-			),
-			store => Dwarf::Session::Store::DBI->new(
-				dbh         => $self->dbh,
-				sid_table   => $session_table,
-				expires     => $session_expires,
-				clean_thres => $session_clean_thres,
-			),
-			request => $self->request,
-		);
+		$self->{'dwarf.session'} ||= do {
+			my $jwt_secret = $self->conf('/jwt/secret');
+			my $use_bearer = defined $jwt_secret && length $jwt_secret && $self->authorization =~ /^Bearer\s+/;
+			my $state = $use_bearer
+				? Dwarf::Session::State::Bearer->new(
+					secret     => $jwt_secret,
+					alt_header => scalar $self->conf('/jwt/alt_authorization_header'),
+				)
+				: Dwarf::Session::State::Cookie->new(
+					param_name => $param_name,
+					name       => $session_key,
+					path       => $cookie_path,
+					domain     => $cookie_domain,
+					expires    => $cookie_expires,
+					secure     => $cookie_secure,
+					httponly   => $cookie_httponly,
+				);
+			Dwarf::Session->new(
+				state   => $state,
+				store   => Dwarf::Session::Store::DBI->new(
+					dbh         => $self->dbh,
+					sid_table   => $session_table,
+					expires     => $session_expires,
+					clean_thres => $session_clean_thres,
+				),
+				request => $self->request,
+			);
+		};
 	});
 
 	add_method($c, refresh_session => sub {

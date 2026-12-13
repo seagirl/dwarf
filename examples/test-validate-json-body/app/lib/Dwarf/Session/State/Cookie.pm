@@ -9,10 +9,15 @@ sub get_session_id {
     my $id = $self->SUPER::get_session_id($req);
     if (ref $self->param_name eq 'ARRAY') {
         for my $param_name (@{ $self->param_name }) {
-            $id ||= $req->param($param_name);
+            if (my $value = $req->param($param_name)) {
+                $id = $value;
+                last;
+            }
         }
     } else {
-        $id ||= $req->param($self->param_name);
+        if (my $value = $req->param($self->param_name)) {
+            $id = $value;
+        }
     }
     return $id;
 }
@@ -36,7 +41,7 @@ sub header_filter {
         }->()
     );
     if (Scalar::Util::blessed($res)) {
-        $res->header( 'Set-Cookie' => $cookie->as_string );
+        $res->headers->push_header( 'Set-Cookie' => $cookie->as_string );
         $res;
     } else {
         push @{$res->[1]}, 'Set-Cookie' => $cookie->as_string;

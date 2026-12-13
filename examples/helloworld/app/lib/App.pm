@@ -15,7 +15,6 @@ sub setup {
 			development => [
 				'Development' => 'example',
 				'DevDocker'   => 'docker',
-				'DevYoshizu'  => 'seagirl',
 			],
 		},
  	);

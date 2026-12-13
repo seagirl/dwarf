@@ -73,6 +73,40 @@ __END__
 	foo => undef,
 )
 
+=== FILTER (BOOL_TO_INT)
+--- query: { 'a' => 'true', 'b' => 'false', 'c' => 'TRUE', 'd' => '1', 'e' => '0', 'f' => 'yes', 'g' => '' }
+--- rule
+(
+	a => ['BOOL_TO_INT'],
+	b => ['BOOL_TO_INT'],
+	c => ['BOOL_TO_INT'],
+	d => ['BOOL_TO_INT'],
+	e => ['BOOL_TO_INT'],
+	f => ['BOOL_TO_INT'],
+	g => ['BOOL_TO_INT'],
+)
+--- expected
+(
+	a => 1,
+	b => 0,
+	c => 1,
+	d => '1',
+	e => '0',
+	f => 'yes',
+	g => '',
+)
+
+=== FILTER (BOOL_TO_INT with DEFAULT and CHOICE)
+--- query: { 'foo' => undef }
+--- rule
+(
+	foo => [[DEFAULT => '0'], 'BOOL_TO_INT', [CHOICE => qw/0 1/]],
+)
+--- expected
+(
+	foo => '0',
+)
+
 === FILTER (with multiple values)
 --- query: { 'foo' => [' 0 ', ' 123 ', ' 234 '], 'bar' => [qw(one one)] }
 --- rule

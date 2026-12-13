@@ -8,6 +8,7 @@ use Image::Info qw/image_type/;
 use JSON;
 use MIME::Base64 qw(decode_base64 decoded_base64_length);
 use Scalar::Util qw/looks_like_number/;
+use UNIVERSAL::require;
 
 
 rule NOT_NULL => sub {
@@ -39,8 +40,8 @@ rule UINT => sub {
 rule BIGINT => sub {
 	return 0 unless $_ =~ /\A[+\-]?[0-9]+\z/;
 	return 1 if $_ =~ /\A[+\-]?[0-9]{1,18}\z/;
-	return 1 if $_ =~ /\A[+]?[0-9]{20,}\z/;
-	return 1 if $_ =~ /\A[\-]?[0-9]{20,}\z/;
+	return 0 if $_ =~ /\A[+]?[0-9]{20,}\z/;
+	return 0 if $_ =~ /\A[\-]?[0-9]{20,}\z/;
 	Math::BigInt->use or die;
 	my $MIN = Math::BigInt->new("-9223372036854775808");
 	my $MAX = Math::BigInt->new("9223372036854775807");
@@ -53,7 +54,7 @@ rule BIGINT => sub {
 rule BIGUINT => sub {
 	return 0 unless $_ =~ /\A[0-9]+\z/;
 	return 1 if $_ =~ /\A[0-9]{1,18}\z/;
-	return 1 if $_ =~ /\A[0-9]{20,}\z/;
+	return 0 if $_ =~ /\A[0-9]{20,}\z/;
 	Math::BigInt->use or die;
 	my $MAX = Math::BigInt->new("9223372036854775807");
 	my $val = Math::BigInt->new($_);
@@ -262,6 +263,11 @@ rule BASE64_SIZE => sub {
 	return $length < $expected;
 };
 
+rule PATH_EXISTS => sub {
+	return 0 unless defined($_);
+	return 0 unless -e $_;
+	return 1;
+};
 
 file_rule FILE_NOT_NULL => sub {
 	return 0 if not defined($_);
@@ -296,12 +302,12 @@ rule FILTER => sub {
 	my $opts = {
 		override_param => 1,
 	};
-	
+
 	if (not ref $filter) {
 		$filter = $Dwarf::Validator::Filters->{uc $filter}
 			or Carp::croak("$filter is not defined.");
 	}
-	
+
 	Carp::croak("\$filter must be coderef.") if ref $filter ne 'CODE';
 
 	$_ = $filter->($_, \@args, $opts);
@@ -318,6 +324,12 @@ filter TRIM => sub {
 	my ($value, $args, $opts) = @_;
 	return $value unless $value;
 	$value =~ s/^\s+|\s+$//g;
+
+	# 文字数制限
+	if (defined $args->[0] && $args->[0] =~ /^\d+$/) {
+		$value = substr($value, 0, $args->[0]);
+	}
+
 	$value;
 };
 
@@ -335,6 +347,14 @@ filter DEFAULT => sub {
 		$value = $args->[0];
 	}
 	$value;
+};
+
+filter BOOL_TO_INT => sub {
+	my ($value, $args, $opts) = @_;
+	return $value unless defined $value;
+	return 1 if lc $value eq 'true';
+	return 0 if lc $value eq 'false';
+	return $value;
 };
 
 filter BLANK_TO_NULL => sub {

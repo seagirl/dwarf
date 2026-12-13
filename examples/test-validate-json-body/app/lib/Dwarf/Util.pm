@@ -1,6 +1,7 @@
 package Dwarf::Util;
 use Dwarf::Pragma;
 use parent qw(Exporter);
+use Carp ();
 use Encode ();
 use File::Basename ();
 use File::Path ();
@@ -11,13 +12,15 @@ our @EXPORT_OK = qw/
 	add_method
 	load_class
 	installed
-	capitalize
-	shuffle_array
 	filename
 	read_file
 	write_file
 	get_suffix
 	safe_join
+	capitalize
+	shuffle_array
+	uniq_array
+	array_diff
 	merge_hash
 	random_string
 	safe_decode_json
@@ -66,28 +69,6 @@ sub installed {
 		$installed = 0;
 	}
 	return $installed;
-}
-
-# キャピタライズ
-sub capitalize {
-	my $value = shift;
-	$value =~ s/-/_/g;
-	my @flagments = split '_', $value;
-	return join '', map { ucfirst $_ } @flagments;
-}
-
-# 配列をシャッフル
-sub shuffle_array {
-	my @a = @_;
-	return @a if @a == 0;
-
-	for (my $i = @a - 1; $i >= 0; $i--) {
-		my $j = int(rand($i + 1));
-		next if $i == $j;
-		@a[$i, $j] = @a[$j, $i];
-	}
-
-	return (@a);
 }
 
 # ある Perl モジュールのファイル名を返す
@@ -145,6 +126,48 @@ sub safe_join {
 	join $a, @b;
 }
 
+# キャピタライズ
+sub capitalize {
+	my $value = shift;
+	$value =~ s/-/_/g;
+	my @flagments = split '_', $value;
+	return join '', map { ucfirst $_ } @flagments;
+}
+
+# 配列をシャッフル
+sub shuffle_array {
+	my @a = @_;
+	return @a if @a == 0;
+
+	for (my $i = @a - 1; $i >= 0; $i--) {
+		my $j = int(rand($i + 1));
+		next if $i == $j;
+		@a[$i, $j] = @a[$j, $i];
+	}
+
+	return (@a);
+}
+
+# 配列をユニークにする
+sub uniq_array {
+	my @a = @_;
+	return @a if @a == 0;
+
+	my %hash;
+	@hash{@a} = ();
+
+	return (keys %hash);
+}
+
+# 配列の Diff を取る
+sub array_diff {
+	my ($a, $b) = @_;
+	Carp::croak('$a must be ArrayRef') if ref $a ne 'ARRAY';
+	Carp::croak('$b must be ArrayRef') if ref $b ne 'ARRAY';
+	my %e = map { $_ => undef } @$b;
+	return @{[ (grep { (exists $e{$_}) ? ( delete $e{$_} ) : ( 1 ) } @$a), keys %e ] };
+}
+
 # 二つのハッシュリファレンスを簡易マージ
 sub merge_hash {
 	my ($a, $b) = @_;
@@ -176,7 +199,9 @@ sub random_string {
 sub safe_decode_json {
 	my ($data) = @_;
 	return undef unless defined $data;
-	return JSON::decode_json($data);
+	my $decoded = eval { JSON::decode_json($data) };
+	Carp::croak($@) if $@;
+	return $decoded;
 }
 
 # Encode-2.12 以下対策

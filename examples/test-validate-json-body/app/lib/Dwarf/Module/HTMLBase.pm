@@ -28,14 +28,10 @@ sub init {
 
 	$self->type('text/html; charset=UTF-8');
 
-	$self->header('Pragma' => 'no-cache');
-	$self->header('Cache-Control' => 'no-cache');
-	$self->header('Expires' => HTTP::Date::time2str(time - 24 * 60 * 60));
 	$self->header('X-Content-Type-Options' => 'nosniff'); # http://blogs.msdn.com/b/ie/archive/2008/07/02/ie8-security-part-v-comprehensive-protection.aspx
 	$self->header('X-Frame-Options' => 'DENY'); # http://blog.mozilla.com/security/2010/09/08/x-frame-options/
 
 	$self->init_plugins($c);
-	$self->call_before_trigger($c);
 	$self->will_dispatch($c);
 	$self->error->flush;
 	$self->error->autoflush(1);
@@ -53,11 +49,6 @@ sub init_plugins  {
 		'Text::Xslate' => {},
 	);
 
-}
-
-sub call_before_trigger {
-	my ($self, $c) = @_;
-	$c->call_trigger(BEFORE_DISPATCH => $c, $c->request);
 }
 
 sub will_dispatch {}
@@ -91,11 +82,12 @@ sub receive_error {
 
 	$self->{error_template} ||= '400.html';
 	$self->{error_vars}     ||= $self->req->parameters->as_hashref;
+	$self->{error_vars}->{error} = {} unless ref $self->{error_vars}->{error} eq 'HASH';
 
 	for my $message (@{ $error->messages }) {
 		my $code   = $message->data->[0];
-		my $param  = $message->data->[1];
-		my $detail = $message->data->[2];
+		my $param  = $message->data->[1] // '';
+		my $detail = $message->data->[2] // {};
 
 		$self->{error_vars}->{error}->{$param} = merge_hash(
 			$self->{error_vars}->{error}->{$param},
@@ -117,4 +109,3 @@ sub receive_server_error {
 }
 
 1;
-
