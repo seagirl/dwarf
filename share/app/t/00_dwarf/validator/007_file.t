@@ -51,6 +51,8 @@ my $app = sub {
 		_dump_error($v);
 		ok $v->has_error;
 	};
+
+	return [200, ['Content-Type' => 'text/plain'], ['ok']];
 };
 
 test_psgi $app, sub {

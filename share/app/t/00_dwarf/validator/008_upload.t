@@ -18,6 +18,7 @@ my $app = sub {
 	my $u = Dwarf::Validator::Upload->new($q, 'image');
 	is($u->size, 3801);
 	is($u->type, 'image/jpeg');
+	return [200, ['Content-Type' => 'text/plain'], ['ok']];
 };
 
 test_psgi $app, sub {
