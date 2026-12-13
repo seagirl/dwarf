@@ -27,7 +27,7 @@ $opts->{share_dir} ||= dist_dir("Cmd-Dwarf");
 my $dst = $opts->{output} . "/" . $opts->{name};
 
 my $src;
-for my $a (qw/app htdocs docker docker-compose.yml README.md .env.example .gitignore/) {
+for my $a (qw/app htdocs docker docker-compose.yml README.md/) {
 	$src = $opts->{share_dir} . "/$a";
 	mkpath $dst unless -d $dst;
 	system "cp -rf $src $dst";
@@ -37,6 +37,11 @@ for my $a (qw/app htdocs docker docker-compose.yml README.md .env.example .gitig
 system "mkdir $dst/app/lib/App/Model" unless -d "$dst/app/lib/App/Model";
 system "mkdir $dst/app/lib/App/Controller/Web" unless -d "$dst/app/lib/App/Controller/Web";
 system "mkdir $dst/app/lib/App/Validator" unless -d "$dst/app/lib/App/Validator";
+
+for my $a (qw/env.example gitignore/) {
+	system "cp -f $opts->{share_dir}/$a $dst/.$a";
+	print "created $dst/.$a\n";
+}
 
 system "chmod +x $dst/app/script/*";
 my $name_uc = uc($opts->{name}) =~ tr/-/_/r;
