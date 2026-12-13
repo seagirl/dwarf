@@ -9,6 +9,7 @@ sub validate {
 	my ($class, $rules, $args, $opts) = @_;
 	my ($package, $filename, $line, $func) = caller(0);
 
+	$args //= {};
 	$opts //= {};
 	$opts->{convert_valueobject} //= 0;
 
