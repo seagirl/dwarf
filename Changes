@@ -2,6 +2,20 @@ Revision history for Perl extension dwarf
 
 {{$NEXT}}
 
+    - add Dwarf::Config::Env to read secrets from environment variables and .env (App::Config::Base, export_env.pl, migrate_config.pl, .env.example)
+    - add Dwarf::Session::State::Bearer and support Bearer Token (JWT) session in Dwarf::Plugin::HTTP::Session
+    - add session_expires_at to control session expiration individually
+    - Dwarf::Session::Store::DBI can read JSON formatted session data
+    - add Dwarf::Module::SocialMedia::Apple
+    - add BOOL_TO_INT filter
+    - treat only missing controller file as 404, other load errors become 500
+    - Dwarf::Data::Validator accepts undef args
+    - fix HTMLBase error_vars initialization
+    - remove API version from Facebook URLs
+    - remove App::Config::DevYoshizu from templates
+    - remove version from docker-compose.yml and pass .env via env_file
+    - replace <APP_NAME_UC> in templates
+
 1.83 2019-04-05T09:05:36Z
 
     - fix authority issue
