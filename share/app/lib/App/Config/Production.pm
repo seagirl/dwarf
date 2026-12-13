@@ -1,6 +1,6 @@
 package App::Config::Production;
 use Dwarf::Pragma;
-use parent 'Dwarf::Config';
+use parent 'App::Config::Base';
 
 sub setup {
 	my $self = shift;
@@ -14,7 +14,7 @@ sub setup {
 			master => {
 				dsn      => 'dbi:Pg:dbname=<APP_NAME>',
 				username => 'www',
-				password => '',
+				password => $self->secret,
 				opts     => { pg_enable_utf8 => 1 },
 			},
 		},
