@@ -175,7 +175,7 @@ sub dispatch {
 	local $SIG{__DIE__} = sub {
 		my $error = shift;
 
-		if ($error =~ /Can't locate .+\.pm in/) {
+		if ($self->is_controller_not_found($error)) {
 			return;
 		}
 
@@ -211,8 +211,7 @@ sub dispatch {
 			my $error = $@;
 			$@ = undef;
 
-			if ($error =~ /Can't locate .+\.pm in/) {
-				print STDERR $error . "\n";
+			if ($self->is_controller_not_found($error)) {
 				return $self->not_found;
 			}
 
@@ -235,6 +234,15 @@ sub dispatch {
 
 		return $self->handle_server_error($error, $self->error_stacktrace);
 	}
+}
+
+sub is_controller_not_found {
+	my ($self, $error) = @_;
+	my $controller = $self->route->{controller}
+		or return 0;
+	my $file = $controller =~ s!::!/!gr . '.pm';
+	return 1 if $error =~ /^Can't locate \Q$file\E in \@INC/;
+	return 0;
 }
 
 sub finalize {
