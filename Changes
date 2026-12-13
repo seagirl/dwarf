@@ -2,6 +2,8 @@ Revision history for Perl extension dwarf
 
 {{$NEXT}}
 
+1.84 2026-12-13T06:41:49Z
+
     - add Dwarf::Config::Env to read secrets from environment variables and .env (App::Config::Base, export_env.pl, migrate_config.pl, .env.example)
     - add Dwarf::Session::State::Bearer and support Bearer Token (JWT) session in Dwarf::Plugin::HTTP::Session
     - add session_expires_at to control session expiration individually

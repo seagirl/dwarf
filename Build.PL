@@ -9,16 +9,88 @@ use strict;
 use warnings;
 use utf8;
 
+BEGIN { push @INC, '.' }
 use builder::MyBuilder;
 use File::Basename;
 use File::Spec;
 
 my %args = (
-    license              => 'perl',
+    license              => 'perl_5',
     dynamic_config       => 0,
 
     configure_requires => {
-        'Module::Build' => 0.38,
+        'Module::Build' => '0.4005',
+    },
+
+    requires => {
+        'AnyEvent' => '0',
+        'AnyEvent::HTTP' => '0',
+        'Class::Method::Modifiers' => '0',
+        'CryptX' => '0',
+        'DBD::Pg' => '0',
+        'DBI' => '0',
+        'Data::DPath' => '0',
+        'Data::Section::Simple' => '0',
+        'Data::Validator' => '0',
+        'DateTime::Format::HTTP' => '0',
+        'DateTime::Format::Pg' => '0',
+        'DateTime::Format::Strptime' => '0',
+        'Devel::StackTrace' => '0',
+        'Email::MIME' => '0',
+        'Email::Sender::Simple' => '0',
+        'Email::Valid' => '0',
+        'Email::Valid::Loose' => '0',
+        'Exporter::Lite' => '0',
+        'File::Basename' => '0',
+        'File::Copy' => '0',
+        'File::Path' => '0',
+        'File::ShareDir' => '0',
+        'File::Spec' => '0',
+        'File::Temp' => '0',
+        'FormValidator::Lite' => '0',
+        'HTML::FillInForm::Lite' => '0',
+        'HTTP::Session' => '0',
+        'HTTP::Session::Store::DBI' => '0',
+        'Image::Info' => '0',
+        'JSON' => '0',
+        'LWP::Protocol::https' => '0',
+        'LWP::UserAgent' => '0',
+        'Log::Dispatch' => '0',
+        'Log::Dispatch::FileRotate' => '0',
+        'Module::Find' => '0',
+        'Mouse' => '0',
+        'Mouse::Util::TypeConstraints' => '0',
+        'Net::OAuth' => '0',
+        'Plack' => '0',
+        'Plack::Handler::CLI' => '0',
+        'Regexp::Common' => '0',
+        'Router::Simple' => '0',
+        'Scalar::Util' => '0',
+        'Sentry::Raven' => '0',
+        'Starman' => '0',
+        'String::CamelCase' => '0',
+        'Teng' => 'v0.2.0',
+        'Text::TestBase' => '0',
+        'Text::Xslate' => '0',
+        'UNIVERSAL::require' => '0',
+        'WWW::Mechanize' => '0',
+        'XML::Simple' => '0',
+        'autobox' => '0',
+        'autobox::Core' => '0',
+        'boolean' => '0.30',
+        'perl' => 'v5.10.1',
+    },
+
+    recommends => {
+    },
+
+    suggests => {
+    },
+
+    build_requires => {
+    },
+
+    test_requires => {
     },
 
     name            => 'Cmd-Dwarf',
@@ -26,7 +98,6 @@ my %args = (
     allow_pureperl => 0,
 
     script_files => [glob('script/*'), glob('bin/*')],
-    c_source     => [qw()],
     PL_files => {},
 
     test_files           => ((-d '.git' || $ENV{RELEASE_TESTING}) && -d 'xt') ? 't/ xt/' : 't/',
@@ -50,16 +121,4 @@ my $builder = builder::MyBuilder->subclass(
     }
 )->new(%args);
 $builder->create_build_script();
-
-use File::Copy;
-
-print "cp META.json MYMETA.json\n";
-copy("META.json","MYMETA.json") or die "Copy failed(META.json): $!";
-
-if (-f 'META.yml') {
-    print "cp META.yml MYMETA.yml\n";
-    copy("META.yml","MYMETA.yml") or die "Copy failed(META.yml): $!";
-} else {
-    print "There is no META.yml... You may install this module from the repository...\n";
-}
 
