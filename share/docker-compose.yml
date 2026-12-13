@@ -1,5 +1,3 @@
-version: '2.1'
-
 services:
   db:
     build:
@@ -20,6 +18,9 @@ services:
     image: <APP_NAME>-web
     container_name: <APP_NAME>-web
     hostname: docker
+    env_file:
+      - path: ./.env
+        required: false
     volumes:
       - "./app/lib:/data/www/<APP_NAME>/app/lib"
       - "./app/tmpl:/data/www/<APP_NAME>/app/tmpl"
