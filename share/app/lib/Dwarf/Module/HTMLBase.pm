@@ -82,6 +82,7 @@ sub receive_error {
 
 	$self->{error_template} ||= '400.html';
 	$self->{error_vars}     ||= $self->req->parameters->as_hashref;
+	$self->{error_vars}->{error} = {} unless ref $self->{error_vars}->{error} eq 'HASH';
 
 	for my $message (@{ $error->messages }) {
 		my $code   = $message->data->[0];
