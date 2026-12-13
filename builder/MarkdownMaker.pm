@@ -19,8 +19,7 @@ sub _read_file {
 	my ($path) = @_;
 	my $glue = "";
 	my @body;
-	open my $fh, '<', $path or die "Couldn't open $path";
-	binmode $fh;
+	open my $fh, '<:encoding(UTF-8)', $path or die "Couldn't open $path";
 	while (my $line = <$fh>) {
 		push @body, $line;
 	}
