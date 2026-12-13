@@ -24,3 +24,5 @@ cover_db/
 MYMETA.*
 
 /Dwarf-*
+
+/Cmd-Dwarf-*

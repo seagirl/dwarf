@@ -1,4 +1,5 @@
 name="Cmd-Dwarf"
+module_maker="ModuleBuild"
 authority = "cpan:SEAGIRL"
 markdown_maker = "builder::MarkdownMaker"
 readme_from = "README.md"
